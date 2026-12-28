@@ -17,7 +17,7 @@ main{max-width:420px;margin:auto;padding:14px}
 #code{width:min(100%,calc(100vh - 110px));width:min(100%,calc(100dvh - 110px))}#code svg{display:block;width:100%;height:auto}#code rect{fill:var(--code)}#code path{fill:var(--ink)}
 #show{display:block;width:100%;margin-top:16px;background:var(--on);color:var(--onfg,#000);font-weight:700;font-size:1.2rem;padding:16px}
 #theme{display:block;width:36px;height:36px;margin:0 0 0 auto;padding:0;border-radius:50%;border:2px solid var(--fg);background:linear-gradient(90deg,#000 50%,#fff 50%)}
-#cap{font-weight:700;font-size:1.3rem;overflow-wrap:anywhere}
+#cap{font-weight:700;font-size:1.3rem;max-width:100%}
 label{display:block;margin-top:10px}input{width:100%}
 input,button{font:inherit;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--box);color:var(--fg)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.row button{flex:1}
@@ -27,6 +27,16 @@ button[aria-pressed=true]{background:var(--on);color:var(--onfg,#000);font-weigh
 #cams button:nth-child(2)[aria-pressed=true]{background:#1d5fd0;color:#fff}
 #cams button:nth-child(3)[aria-pressed=true]{background:#ffd200;color:#000}
 #cams button:nth-child(4)[aria-pressed=true]{background:#1b7f37;color:#fff}
+#cap span:not(:last-of-type)::after{content:", "}
+html.qr body{background:var(--code);overflow:hidden}
+main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+#full{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+@media(orientation:landscape){
+#full{flex-direction:row;gap:4vw}
+#code{flex:none;width:min(50vw,calc(100vh - 24px));width:min(50vw,calc(100dvh - 24px))}
+#cap{flex:1;min-width:0;text-align:left;font-size:clamp(1.5rem,4.6vw,3.5rem);line-height:1.2}
+#cap span{display:block}#cap span::after{display:none}
+}
 </style></head><body><main>
 <button id="theme"></button>
 <label>Slate <input id="slate" placeholder="e.g. 42A"></label>
@@ -2355,7 +2365,8 @@ function draw(){
  $('camBox').hidden=!w;$('hdriBox').hidden=!h;$('takeBox').hidden=!w;$('pos').textContent=s.pos;
  const q=qrcode(0,'Q');q.addData(unescape(encodeURIComponent(JSON.stringify(d))));q.make();
  $('code').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
- $('cap').textContent=[d.slate,d.type,w&&'cam '+d.cam,h&&'pos '+d.pos,w&&'take '+d.take,d.name].filter(Boolean).join(', ');
+ $('cap').replaceChildren(...[d.slate,d.type,w&&'cam '+d.cam,h&&'pos '+d.pos,w&&'take '+d.take,d.name].filter(Boolean).flatMap(x=>{const e=document.createElement('span');e.textContent=x;return[e,' ']}));
+ if(typeof fit=='function'&&document.getElementById('full'))requestAnimationFrame(fit);
  for(const [el,k] of [['types','type'],['cams','cam']])for(const b of $(el).children)b.setAttribute('aria-pressed',b.textContent==s[k]);
  $('take').textContent=s.take;
  try{localStorage.setItem('ws',JSON.stringify(s))}catch(e){}
@@ -2367,7 +2378,16 @@ $('up').onclick=()=>{s.take++;draw()};$('down').onclick=()=>{s.take=Math.max(1,s
 $('pup').onclick=()=>{s.pos++;draw()};$('pdown').onclick=()=>{s.pos=Math.max(1,s.pos-1);draw()};
 $('theme').onclick=()=>{s.theme=document.documentElement.dataset.theme=='dark'?'light':'dark';draw()};
 const full=$('full');
-function show(on){document.activeElement.blur();full.hidden=!on}
+// words are never split: if the longest one is too wide, the text gets smaller until it fits
+function fit(){
+ const c=$('cap');c.style.fontSize='';
+ if(full.hidden)return;
+ let px=parseFloat(getComputedStyle(c).fontSize);
+ while(px>12&&c.scrollWidth>c.clientWidth)c.style.fontSize=--px+'px';
+}
+addEventListener('resize',fit);
+if(document.fonts)document.fonts.ready.then(fit);
+function show(on){document.activeElement.blur();full.hidden=!on;document.querySelector('main').hidden=on;document.documentElement.classList.toggle('qr',on);fit()}
 $('show').onclick=()=>{if(!s.slate){$('slate').focus();return}show(true)};
 function step(n){
  const k=s.type=='HDRI'?'pos':s.type=='WitnessCam'?'take':null;
