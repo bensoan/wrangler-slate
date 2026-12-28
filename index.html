@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,6 +40,7 @@ main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env
 #slateRow{display:flex;gap:8px}#slateRow button{flex:none;width:56px;font-size:1.4rem}#slateRow input{flex:1;min-width:0;width:auto}
 select{width:100%;font:inherit;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--box);color:var(--fg)}
 #slateRow :disabled{opacity:.35}
+*{touch-action:pan-x pan-y} /* no pinch or double-tap zoom, scrolling still works */
 </style></head><body><main>
 <button id="theme"></button>
 <label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A"><button id="sup" aria-label="Next slate letter">+</button></div>
@@ -2404,6 +2405,8 @@ $('up').onclick=()=>{s.take++;draw()};$('down').onclick=()=>{s.take=Math.max(1,s
 $('pup').onclick=()=>{s.pos++;draw()};$('pdown').onclick=()=>{s.pos=Math.max(1,s.pos-1);draw()};
 $('theme').onclick=()=>{s.theme=document.documentElement.dataset.theme=='dark'?'light':'dark';draw()};
 const full=$('full');
+// iPhone Safari ignores the viewport setting for pinches, so block those too
+for(const n of ['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 // words are never split: if the longest one is too wide, the text gets smaller until it fits
 function fit(){
  const c=$('cap');c.style.fontSize='';
