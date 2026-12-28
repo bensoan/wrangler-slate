@@ -38,11 +38,13 @@ main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env
 #cap span{display:block}#cap span::after{display:none}
 }
 #slateRow{display:flex;gap:8px}#slateRow button{flex:none;width:56px;font-size:1.4rem}#slateRow input{flex:1;min-width:0;width:auto}
+select{width:100%;font:inherit;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--box);color:var(--fg)}
 </style></head><body><main>
 <button id="theme"></button>
 <label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A"><button id="sup" aria-label="Next slate letter">+</button></div>
 <div class="row" id="types"></div>
 <div id="camBox"><label>Camera</label><div class="row" id="cams"></div></div>
+<div id="kindBox"><label>Texture type <select id="kind"><option>Environment</option><option>Prop</option></select></label></div>
 <div id="nameBox"><label>Name (optional) <input id="name"></label></div>
 <div id="hdriBox"><div class="row"><button id="pdown">Position −</button><button id="pos" disabled></button><button id="pup">Position +</button></div></div>
 <div class="row" id="takeBox"><button id="down">Take −</button><button id="take" disabled></button><button id="up">Take +</button></div>
@@ -2347,8 +2349,8 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
-const T=['SetRef','HDRI','Photogrammetry','WitnessCam'],C=['A','B','C','D'];
-let s={slate:'',type:'SetRef',cam:'A',take:1,pos:1,names:{}};
+const T=['SetRef','HDRI','Photogrammetry','Textures','WitnessCam'],C=['A','B','C','D'];
+let s={slate:'',type:'SetRef',cam:'A',take:1,pos:1,names:{},kind:'Environment'};
 try{Object.assign(s,JSON.parse(localStorage.getItem('ws')))}catch(e){}
 if(!T.includes(s.type))s.type='SetRef';s.names=s.names||{};
 const $=i=>document.getElementById(i);
@@ -2360,13 +2362,16 @@ function draw(){
  const h=s.type=='HDRI',w=s.type=='WitnessCam';
  const d={ws:1,slate:s.slate||'NOSLATE',type:s.type};
  if(w)d.cam=s.cam;
- const name=w?'':s.names[s.type]||'';
+ const x=s.type=='Textures',key=x?s.type+s.kind:s.type; // Environment and Prop keep their own names
+ const name=w?'':s.names[key]||'';
+ if(x)d.kind=s.kind;
+ $('kindBox').hidden=!x;$('kind').value=s.kind;
  if(h)d.pos=s.pos;if(w)d.take=s.take;if(name)d.name=name;
  $('nameBox').hidden=w;$('name').value!==name&&document.activeElement!==$('name')&&($('name').value=name);
  $('camBox').hidden=!w;$('hdriBox').hidden=!h;$('takeBox').hidden=!w;$('pos').textContent=s.pos;
  const q=qrcode(0,'Q');q.addData(unescape(encodeURIComponent(JSON.stringify(d))));q.make();
  $('code').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
- $('cap').replaceChildren(...[d.slate,d.type,w&&'cam '+d.cam,h&&'pos '+d.pos,w&&'take '+d.take,d.name].filter(Boolean).flatMap(x=>{const e=document.createElement('span');e.textContent=x;return[e,' ']}));
+ $('cap').replaceChildren(...[d.slate,d.type,d.kind,w&&'cam '+d.cam,h&&'pos '+d.pos,w&&'take '+d.take,d.name].filter(Boolean).flatMap(x=>{const e=document.createElement('span');e.textContent=x;return[e,' ']}));
  if(typeof fit=='function'&&document.getElementById('full'))requestAnimationFrame(fit);
  for(const [el,k] of [['types','type'],['cams','cam']])for(const b of $(el).children)b.setAttribute('aria-pressed',b.textContent==s[k]);
  $('take').textContent=s.take;
@@ -2391,7 +2396,8 @@ function nextSlate(slate,step){
  return(m[1]||'')+letters;
 }
 for(const [id,step] of [['sdown',-1],['sup',1]])$(id).onclick=()=>{const v=nextSlate(s.slate,step);if(v!==s.slate){$('slate').value=v;setSlate(v)}};
-$('name').oninput=e=>{s.names[s.type]=e.target.value.trim();draw()};
+$('name').oninput=e=>{s.names[s.type=='Textures'?s.type+s.kind:s.type]=e.target.value.trim();draw()};
+$('kind').onchange=e=>{s.kind=e.target.value;draw()};
 $('up').onclick=()=>{s.take++;draw()};$('down').onclick=()=>{s.take=Math.max(1,s.take-1);draw()};
 $('pup').onclick=()=>{s.pos++;draw()};$('pdown').onclick=()=>{s.pos=Math.max(1,s.pos-1);draw()};
 $('theme').onclick=()=>{s.theme=document.documentElement.dataset.theme=='dark'?'light':'dark';draw()};
