@@ -37,9 +37,10 @@ main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env
 #cap{flex:1;min-width:0;text-align:left;font-size:clamp(1.5rem,4.6vw,3.5rem);line-height:1.2}
 #cap span{display:block}#cap span::after{display:none}
 }
+#slateRow{display:flex;gap:8px}#slateRow button{flex:none;width:56px;font-size:1.4rem}#slateRow input{flex:1;min-width:0;width:auto}
 </style></head><body><main>
 <button id="theme"></button>
-<label>Slate <input id="slate" placeholder="e.g. 42A"></label>
+<label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A"><button id="sup" aria-label="Next slate letter">+</button></div>
 <div class="row" id="types"></div>
 <div id="camBox"><label>Camera</label><div class="row" id="cams"></div></div>
 <div id="nameBox"><label>Name (optional) <input id="name"></label></div>
@@ -2372,7 +2373,24 @@ function draw(){
  try{localStorage.setItem('ws',JSON.stringify(s))}catch(e){}
 }
 buttons('types',T,'type');buttons('cams',C,'cam');
-$('slate').value=s.slate;$('slate').oninput=e=>{s.slate=e.target.value.trim();s.take=1;s.pos=1;s.names={};draw()};
+function setSlate(v){s.slate=v;s.take=1;s.pos=1;s.names={};draw()}
+$('slate').value=s.slate;$('slate').oninput=e=>setSlate(e.target.value.trim());
+// steps the letters after the slate number (A42 keeps its first A): A42, A42A ... A42Z, A42AA ... A42AZ, A42BA
+function nextSlate(slate,step){
+ const m=slate.match(/^(.*\d)?([a-z]*)$/i);
+ if(!m||(!m[1]&&m[2].length>2))return slate;
+ let n=[...m[2].toUpperCase()].reduce((t,c)=>t*26+c.charCodeAt(0)-64,0);
+ const min=m[1]?0:1;
+ let letters;
+ do{
+  n+=step;
+  if(n<min)return slate;
+  letters='';
+  for(let x=n;x>0;x=Math.floor((x-1)/26))letters=String.fromCharCode(65+(x-1)%26)+letters;
+ }while(/[IO]/.test(letters)); // I and O look like 1 and 0, so they are skipped
+ return(m[1]||'')+letters;
+}
+for(const [id,step] of [['sdown',-1],['sup',1]])$(id).onclick=()=>{const v=nextSlate(s.slate,step);if(v!==s.slate){$('slate').value=v;setSlate(v)}};
 $('name').oninput=e=>{s.names[s.type]=e.target.value.trim();draw()};
 $('up').onclick=()=>{s.take++;draw()};$('down').onclick=()=>{s.take=Math.max(1,s.take-1);draw()};
 $('pup').onclick=()=>{s.pos++;draw()};$('pdown').onclick=()=>{s.pos=Math.max(1,s.pos-1);draw()};
