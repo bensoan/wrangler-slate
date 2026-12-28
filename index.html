@@ -43,11 +43,11 @@ select{width:100%;font:inherit;font-weight:700;padding:11px;border:1px solid var
 *{touch-action:pan-x pan-y} /* no pinch or double-tap zoom, scrolling still works */
 </style></head><body><main>
 <button id="theme"></button>
-<label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A"><button id="sup" aria-label="Next slate letter">+</button></div>
+<label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A" autocomplete="off"><button id="sup" aria-label="Next slate letter">+</button></div>
 <div class="row" id="types"></div>
 <div id="camBox"><label>Camera</label><div class="row" id="cams"></div></div>
 <div id="kindBox"><label>Texture type <select id="kind"><option>Environment</option><option>Prop</option><option>Character</option></select></label></div>
-<div id="nameBox"><label>Name (optional) <input id="name"></label></div>
+<div id="nameBox"><label>Description (optional) <input id="detail" autocomplete="off"></label></div>
 <div id="hdriBox"><div class="row"><button id="pdown">Position −</button><button id="pos" disabled></button><button id="pup">Position +</button></div></div>
 <div class="row" id="takeBox"><button id="down">Take −</button><button id="take" disabled></button><button id="up">Take +</button></div>
 <button id="show">Show QR code</button>
@@ -2370,7 +2370,7 @@ function draw(){
  if(x)d.kind=s.kind;
  $('kindBox').hidden=!x;for(const i of ['slate','sup','sdown'])$(i).disabled=x;$('kind').value=s.kind;
  if(h)d.pos=s.pos;if(w)d.take=s.take;if(name)d.name=name;
- $('nameBox').hidden=w;$('name').value!==name&&document.activeElement!==$('name')&&($('name').value=name);
+ $('nameBox').hidden=w;$('detail').value!==name&&document.activeElement!==$('detail')&&($('detail').value=name);
  $('camBox').hidden=!w;$('hdriBox').hidden=!h;$('takeBox').hidden=!w;$('pos').textContent=s.pos;
  const q=qrcode(0,'Q');q.addData(unescape(encodeURIComponent(JSON.stringify(d))));q.make();
  $('code').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
@@ -2399,7 +2399,7 @@ function nextSlate(slate,step){
  return(m[1]||'')+letters;
 }
 for(const [id,step] of [['sdown',-1],['sup',1]])$(id).onclick=()=>{const v=nextSlate(s.slate,step);if(v!==s.slate){$('slate').value=v;setSlate(v)}};
-$('name').oninput=e=>{s.names[s.type=='Textures'?s.type+s.kind:s.type]=e.target.value.trim();draw()};
+$('detail').oninput=e=>{s.names[s.type=='Textures'?s.type+s.kind:s.type]=e.target.value.trim();draw()};
 $('kind').onchange=e=>{s.kind=e.target.value;draw()};
 $('up').onclick=()=>{s.take++;draw()};$('down').onclick=()=>{s.take=Math.max(1,s.take-1);draw()};
 $('pup').onclick=()=>{s.pos++;draw()};$('pdown').onclick=()=>{s.pos=Math.max(1,s.pos-1);draw()};
