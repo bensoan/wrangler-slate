@@ -39,12 +39,13 @@ main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env
 }
 #slateRow{display:flex;gap:8px}#slateRow button{flex:none;width:56px;font-size:1.4rem}#slateRow input{flex:1;min-width:0;width:auto}
 select{width:100%;font:inherit;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--box);color:var(--fg)}
+#slateRow :disabled{opacity:.35}
 </style></head><body><main>
 <button id="theme"></button>
 <label for="slate">Slate</label><div id="slateRow"><button id="sdown" aria-label="Previous slate letter">−</button><input id="slate" placeholder="e.g. 42A"><button id="sup" aria-label="Next slate letter">+</button></div>
 <div class="row" id="types"></div>
 <div id="camBox"><label>Camera</label><div class="row" id="cams"></div></div>
-<div id="kindBox"><label>Texture type <select id="kind"><option>Environment</option><option>Prop</option></select></label></div>
+<div id="kindBox"><label>Texture type <select id="kind"><option>Environment</option><option>Prop</option><option>Character</option></select></label></div>
 <div id="nameBox"><label>Name (optional) <input id="name"></label></div>
 <div id="hdriBox"><div class="row"><button id="pdown">Position −</button><button id="pos" disabled></button><button id="pup">Position +</button></div></div>
 <div class="row" id="takeBox"><button id="down">Take −</button><button id="take" disabled></button><button id="up">Take +</button></div>
@@ -2360,12 +2361,13 @@ function draw(){
  document.documentElement.dataset.theme=dark?'dark':'light';
  $('theme').ariaLabel=dark?'Switch to daylight mode':'Switch to dark mode';
  const h=s.type=='HDRI',w=s.type=='WitnessCam';
- const d={ws:1,slate:s.slate||'NOSLATE',type:s.type};
+ const d={ws:1,type:s.type};
+ if(s.type!='Textures')d.slate=s.slate||'NOSLATE'; // textures don't belong to a slate
  if(w)d.cam=s.cam;
  const x=s.type=='Textures',key=x?s.type+s.kind:s.type; // Environment and Prop keep their own names
  const name=w?'':s.names[key]||'';
  if(x)d.kind=s.kind;
- $('kindBox').hidden=!x;$('kind').value=s.kind;
+ $('kindBox').hidden=!x;for(const i of ['slate','sup','sdown'])$(i).disabled=x;$('kind').value=s.kind;
  if(h)d.pos=s.pos;if(w)d.take=s.take;if(name)d.name=name;
  $('nameBox').hidden=w;$('name').value!==name&&document.activeElement!==$('name')&&($('name').value=name);
  $('camBox').hidden=!w;$('hdriBox').hidden=!h;$('takeBox').hidden=!w;$('pos').textContent=s.pos;
@@ -2412,7 +2414,7 @@ function fit(){
 addEventListener('resize',fit);
 if(document.fonts)document.fonts.ready.then(fit);
 function show(on){document.activeElement.blur();full.hidden=!on;document.querySelector('main').hidden=on;document.documentElement.classList.toggle('qr',on);fit()}
-$('show').onclick=()=>{if(!s.slate){$('slate').focus();return}show(true)};
+$('show').onclick=()=>{if(!s.slate&&s.type!='Textures'){$('slate').focus();return}show(true)};
 function step(n){
  const k=s.type=='HDRI'?'pos':s.type=='WitnessCam'?'take':null;
  if(k){s[k]=Math.max(1,s[k]+n);draw()}
